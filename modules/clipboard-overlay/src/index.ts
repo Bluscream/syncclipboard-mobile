@@ -19,6 +19,7 @@ interface ClipboardOverlayModuleInterface {
   getStringViaOverlay(): Promise<string>;
   hasStringViaOverlay(): Promise<boolean>;
   hasImageViaOverlay(): Promise<boolean>;
+  isSensitiveViaOverlay(): Promise<boolean>;
   getImageViaOverlay(): Promise<ClipboardOverlayImage | null>;
   saveImageToFileViaOverlay(
     destDirPath: string
@@ -84,6 +85,13 @@ export async function getStringViaOverlay(): Promise<string> {
 export async function hasStringViaOverlay(): Promise<boolean> {
   if (NativeModule) {
     return NativeModule.hasStringViaOverlay();
+  }
+  return false;
+}
+
+export async function isSensitiveViaOverlay(): Promise<boolean> {
+  if (NativeModule) {
+    return NativeModule.isSensitiveViaOverlay();
   }
   return false;
 }

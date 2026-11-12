@@ -48,6 +48,12 @@ export class LocalClipboard {
    */
   async getClipboardContent(): Promise<ClipboardContent | null> {
     try {
+      // 被标记为敏感的内容（如密码）既不上传也不进入历史记录，因此在读取前直接忽略
+      if (await ClipboardProxy.isSensitiveAsync()) {
+        console.log('[ClipboardManager] Skipped clipboard content marked as sensitive');
+        return null;
+      }
+
       // Directly try getting text first (avoids extra overlay windows for type checks)
       const text = await measureStartup('local.readSystemText', () =>
         ClipboardProxy.getStringAsync()

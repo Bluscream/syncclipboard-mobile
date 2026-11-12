@@ -24,6 +24,7 @@ class ClipboardUserService : IClipboardUserService.Stub() {
             "android.content.IOnPrimaryClipChangedListener"
         private const val TRANSACTION_DISPATCH_PRIMARY_CLIP_CHANGED =
             IBinder.FIRST_CALL_TRANSACTION
+        private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
         init {
             // 当 Shizuku 以 root 权限运行时，UserService 进程继承 UID 0。
@@ -207,6 +208,22 @@ class ClipboardUserService : IClipboardUserService.Stub() {
         } catch (e: Exception) {
             android.util.Log.e(TAG, "hasPrimaryClipImage failed", e)
             false
+        }
+    }
+
+    /**
+     * 密码管理器（Bitwarden、KeePassDX 等）通过 ClipDescription 的 IS_SENSITIVE extra 标记敏感内容。
+     * 使用字符串常量以兼容 Android 13 以下版本，这些应用在旧版本上也写入同名 extra。
+     * 读取失败时抛出异常而不是返回 false，以便调用方回退到其他读取方式。
+     */
+    override fun isPrimaryClipSensitive(): Boolean {
+        try {
+            val clipboard = getClipboardService() ?: throw IllegalStateException("clipboard service unavailable")
+            val desc = findAndInvokeMethod(clipboard, "getPrimaryClipDescription") as? ClipDescription
+            return desc?.extras?.getBoolean(EXTRA_IS_SENSITIVE, false) == true
+        } catch (e: Exception) {
+            android.util.Log.e(TAG, "isPrimaryClipSensitive failed", e)
+            throw IllegalStateException("isPrimaryClipSensitive failed: ${e.message}")
         }
     }
 

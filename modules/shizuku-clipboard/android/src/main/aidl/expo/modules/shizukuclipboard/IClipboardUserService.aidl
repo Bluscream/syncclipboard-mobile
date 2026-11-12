@@ -15,5 +15,6 @@ interface IClipboardUserService {
     void clearRecoveryWatch(IBinder callerToken) = 10;
     void acknowledgeRecoveryReady(IBinder callerToken) = 11;
     void reportRecoveryStartupFailed(IBinder callerToken) = 12;
+    boolean isPrimaryClipSensitive() = 13;
     void destroy() = 16777114;
 }

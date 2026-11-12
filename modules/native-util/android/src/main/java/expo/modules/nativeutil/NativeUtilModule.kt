@@ -1127,6 +1127,14 @@ class NativeUtilModule : Module() {
             if (database.exists()) Uri.fromFile(database).toString() else null
         }
 
+        // 密码管理器通过 IS_SENSITIVE extra 标记敏感内容；字符串常量兼容 Android 13 以下版本。
+        // 仅在应用可读取剪贴板时（前台）有效，与 expo-clipboard 的读取条件一致。
+        AsyncFunction("isClipboardSensitive") {
+            val context = appContext.reactContext ?: throw IllegalStateException("React context unavailable")
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.primaryClipDescription?.extras?.getBoolean("android.content.extra.IS_SENSITIVE", false) == true
+        }
+
         AsyncFunction("saveClipboardImageToFile") { destDirPath: String, promise: Promise ->
             executor.submit {
                 try {

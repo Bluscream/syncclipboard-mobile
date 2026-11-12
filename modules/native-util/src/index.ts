@@ -104,6 +104,7 @@ export interface NativeUtilModuleType {
   requestIgnoreBatteryOptimizations(): boolean;
   setExcludeFromRecents(exclude: boolean): boolean;
   getSupportedAbis(): string[];
+  isClipboardSensitive(): Promise<boolean>;
   saveClipboardImageToFile(
     destDirPath: string
   ): Promise<{ width: number; height: number; filePath: string; mimeType: string } | null>;
@@ -207,6 +208,15 @@ export function setExcludeFromRecents(exclude: boolean): boolean {
 export function getSupportedAbis(): string[] {
   if (Platform.OS !== 'android') return [];
   return NativeUtilModule.getSupportedAbis();
+}
+
+/**
+ * 检查系统剪贴板内容是否被来源应用标记为敏感（ClipDescription IS_SENSITIVE）
+ * 仅在应用可读取剪贴板时有效
+ */
+export async function nativeIsClipboardSensitive(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  return NativeUtilModule.isClipboardSensitive();
 }
 
 /**

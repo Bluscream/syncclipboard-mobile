@@ -88,7 +88,7 @@ class ShizukuClipboardModule : Module() {
             .daemon(true)
             .processNameSuffix("clipboard")
             .debuggable(true)
-            .version(13)
+            .version(14)
     }
 
     /** Creates a callback object tied to exactly one bind attempt. */
@@ -648,6 +648,17 @@ class ShizukuClipboardModule : Module() {
             } catch (e: Exception) {
                 NativeLogger.e(TAG, "hasStringViaShizuku failed", e)
                 promise.resolve(false)
+            }
+        }
+
+        AsyncFunction("isSensitiveViaShizuku") { promise: Promise ->
+            val sensitive = callUserService<Boolean?>("isSensitiveViaShizuku", null) {
+                it.isPrimaryClipSensitive()
+            }
+            if (sensitive == null) {
+                promise.reject("ERR_SHIZUKU_SENSITIVE", "Failed to read clip description via Shizuku", null)
+            } else {
+                promise.resolve(sensitive)
             }
         }
 

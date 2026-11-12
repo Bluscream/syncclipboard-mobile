@@ -11,6 +11,7 @@ interface ShizukuClipboardModuleInterface {
   getStringViaShizuku(): Promise<string>;
   hasStringViaShizuku(): Promise<boolean>;
   hasImageViaShizuku(): Promise<boolean>;
+  isSensitiveViaShizuku(): Promise<boolean>;
   getImageUriViaShizuku(): Promise<string | null>;
   startPrimaryClipChangedListener(): Promise<boolean>;
   stopPrimaryClipChangedListener(): Promise<void>;
@@ -72,6 +73,16 @@ export async function getStringViaShizuku(): Promise<string> {
 export async function hasStringViaShizuku(): Promise<boolean> {
   if (NativeModule) {
     return NativeModule.hasStringViaShizuku();
+  }
+  return false;
+}
+
+/**
+ * 通过 Shizuku 检查剪贴板内容是否被来源应用标记为敏感（ClipDescription IS_SENSITIVE）
+ */
+export async function isSensitiveViaShizuku(): Promise<boolean> {
+  if (NativeModule) {
+    return NativeModule.isSensitiveViaShizuku();
   }
   return false;
 }

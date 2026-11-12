@@ -18,7 +18,7 @@ import {
   acquireClipboardOverlay,
   dismissClipboardOverlay,
 } from '../services/overlay/OverlayManager';
-import { nativeSaveClipboardImageToFile } from 'native-util';
+import { nativeIsClipboardSensitive, nativeSaveClipboardImageToFile } from 'native-util';
 
 /** 释放剪贴板对共享悬浮窗的占用。 */
 export async function dismissOverlay(): Promise<void> {
@@ -72,6 +72,32 @@ export async function getStringAsync(options?: Clipboard.GetStringOptions): Prom
     }
   }
   return Clipboard.getStringAsync(options);
+}
+
+/**
+ * 检查剪贴板内容是否被来源应用标记为敏感（ClipDescription IS_SENSITIVE，
+ * Bitwarden、KeePassDX 等密码管理器复制密码时设置）。读取方式与 getStringAsync 相同。
+ */
+export async function isSensitiveAsync(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  if (await shouldUseShizuku()) {
+    try {
+      return await shizukuModule!.isSensitiveViaShizuku();
+    } catch (e) {
+      console.warn('[ClipboardProxy] Shizuku isSensitiveAsync failed, falling back:', e);
+    }
+  }
+  const releaseOverlay = await acquireClipboardOverlay();
+  if (releaseOverlay) {
+    try {
+      return await overlayModule!.isSensitiveViaOverlay();
+    } catch (e) {
+      console.warn('[ClipboardProxy] Overlay isSensitiveAsync failed, falling back:', e);
+    } finally {
+      await releaseOverlay();
+    }
+  }
+  return nativeIsClipboardSensitive();
 }
 
 /**

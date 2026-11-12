@@ -183,6 +183,15 @@ class ClipboardOverlayModule : Module() {
             }
         }
 
+        // 密码管理器通过 IS_SENSITIVE extra 标记敏感内容；字符串常量兼容 Android 13 以下版本。
+        AsyncFunction("isSensitiveViaOverlay") { promise: Promise ->
+            withOverlayClipboard("isSensitiveViaOverlay", promise) { _, clip ->
+                promise.resolve(
+                    clip?.description?.extras?.getBoolean("android.content.extra.IS_SENSITIVE", false) == true
+                )
+            }
+        }
+
         AsyncFunction("hasImageViaOverlay") { promise: Promise ->
             withOverlayClipboard("hasImageViaOverlay", promise) { _, clip ->
                 if (clip != null && clip.itemCount > 0) {
