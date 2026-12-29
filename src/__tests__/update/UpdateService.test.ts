@@ -6,8 +6,15 @@ import { checkUpdateCache, downloadUpdatePackage } from '@/services/update/updat
 import { shareFile } from '@/utils/fileActions';
 import { useUpdateDialog } from '@/hooks/useUpdateDialog';
 import { UpdateService, updateService, type UpdateServiceDependencies } from '@/services/update';
+import { configService } from '@/services/ConfigService';
 import { DEFAULT_APP_CONFIG } from '@/types/storage';
-import { checkForUpdate, type UpdateCheckResult } from '@/utils/update';
+import {
+  checkForUpdate,
+  compareVersions,
+  parseVersion,
+  versionToStr,
+  type UpdateCheckResult,
+} from '@/utils/update';
 
 jest.mock('native-util', () => ({
   nativeCalculateFileHash: jest.fn(),
@@ -57,6 +64,46 @@ function createDependencies(
     ...overrides,
   };
 }
+
+describe('fork versions', () => {
+  const compare = (a: string, b: string) => compareVersions(parseVersion(a)!, parseVersion(b)!);
+
+  it('sort above the same upstream version and below the next one', () => {
+    expect(compare('v1.1.9-fork.1', '1.1.9')).toBeGreaterThan(0);
+    expect(compare('v1.1.9-fork.10', '1.1.9-fork.9')).toBeGreaterThan(0);
+    expect(compare('v1.1.10-fork.1', '1.1.9-fork.2')).toBeGreaterThan(0);
+    expect(compare('v1.1.9-fork.1', '1.1.9-fork.1')).toBe(0);
+  });
+
+  it('keep the revision in the displayed version', () => {
+    expect(versionToStr(parseVersion('v1.1.9-fork.2')!)).toBe('1.1.9-fork.2');
+  });
+
+  it('are looked up on GitHub even when Gitee was selected before', async () => {
+    const originalFetch = global.fetch;
+    const fetchMock = jest.fn(
+      async () => ({ ok: true, json: async () => [] }) as unknown as Response
+    );
+    global.fetch = fetchMock;
+    const getConfig = jest
+      .spyOn(configService, 'getConfig')
+      .mockResolvedValue({ ...DEFAULT_APP_CONFIG, updateChannel: 'gitee' });
+    const updateModule = jest
+      .spyOn(configService, 'updateModule')
+      .mockResolvedValue(undefined as never);
+    try {
+      await new UpdateService().checkForUpdates();
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://api.github.com/repos/Bluscream/syncclipboard-mobile/releases',
+        expect.anything()
+      );
+    } finally {
+      global.fetch = originalFetch;
+      getConfig.mockRestore();
+      updateModule.mockRestore();
+    }
+  });
+});
 
 describe('IPA 文件下载', () => {
   // 含 Payload/Test.app/Info.plist 和 ZIP 注释的最小测试包。
@@ -417,7 +464,7 @@ describe('UpdateService', () => {
       const pending = { ...release('v3.0.0', [ipa]), name: 'WIP: v3.0.0' };
       mockReleases(channel === 'gitee' ? [pending, beta] : [beta]);
       const result = await service.checkForUpdates();
-      const repository = channel === 'github' ? 'github.com/Jeric-X' : 'gitee.com/JericX';
+      const repository = channel === 'github' ? 'github.com/Bluscream' : 'gitee.com/JericX';
       expect(result).toMatchObject({
         hasUpdate: true,
         channel,

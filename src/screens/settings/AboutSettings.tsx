@@ -1,10 +1,4 @@
-import {
-  SettingAction,
-  SettingDropdown,
-  SettingItem,
-  SettingsSection,
-  SettingSwitch,
-} from '@/components/settings';
+import { SettingAction, SettingItem, SettingsSection, SettingSwitch } from '@/components/settings';
 import { APP_VERSION, ENABLE_BUILTIN_UPDATE } from '@/constants';
 import { useTheme } from '@/hooks/useTheme';
 import { useUpdateDialog } from '@/hooks/useUpdateDialog';
@@ -60,7 +54,7 @@ const UpdateSettings = ({
 }: SettingsModuleProps & { versionLabel: string }) => {
   const { t } = useTranslation();
 
-  const { config, setAutoCheckUpdate, setUpdateToBeta, setUpdateChannel } = useSettingsStore();
+  const { config, setAutoCheckUpdate, setUpdateToBeta } = useSettingsStore();
 
   const { showUpdateDialog } = useUpdateDialog(showMessage);
 
@@ -70,10 +64,6 @@ const UpdateSettings = ({
 
   const [localUpdateToBetaEnabled, setLocalUpdateToBetaEnabled] = useState(
     config?.updateToBeta ?? false
-  );
-
-  const [localUpdateChannel, setLocalUpdateChannel] = useState<'github' | 'gitee'>(
-    config?.updateChannel ?? 'github'
   );
 
   const {
@@ -91,10 +81,6 @@ const UpdateSettings = ({
   useEffect(() => {
     setLocalUpdateToBetaEnabled(config?.updateToBeta ?? false);
   }, [config?.updateToBeta]);
-
-  useEffect(() => {
-    setLocalUpdateChannel(config?.updateChannel ?? 'github');
-  }, [config?.updateChannel]);
 
   // 处理切换自动检查更新
   const handleToggleAutoCheckUpdate = async (enabled: boolean) => {
@@ -114,18 +100,6 @@ const UpdateSettings = ({
       await setUpdateToBeta(enabled);
     } catch (error: unknown) {
       setLocalUpdateToBetaEnabled(!enabled);
-      showMessage(error instanceof Error ? error.message : t('common.setFailed'), 'error');
-    }
-  };
-
-  const handleToggleUpdateChannel = async (channel: 'github' | 'gitee') => {
-    updateService.reset();
-
-    setLocalUpdateChannel(channel);
-    try {
-      await setUpdateChannel(channel);
-    } catch (error: unknown) {
-      setLocalUpdateChannel(channel === 'github' ? 'gitee' : 'github');
       showMessage(error instanceof Error ? error.message : t('common.setFailed'), 'error');
     }
   };
@@ -226,16 +200,6 @@ const UpdateSettings = ({
         label={t('settings.updateToBeta')}
         value={localUpdateToBetaEnabled}
         onChange={handleToggleUpdateToBeta}
-      />
-
-      <SettingDropdown
-        label={t('settings.updateChannel')}
-        options={[
-          { label: 'Gitee', value: 'gitee' as const },
-          { label: 'GitHub', value: 'github' as const },
-        ]}
-        value={localUpdateChannel}
-        onChange={(value) => handleToggleUpdateChannel(value)}
       />
     </>
   );

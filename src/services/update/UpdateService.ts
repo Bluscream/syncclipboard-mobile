@@ -55,7 +55,9 @@ const defaultDependencies: UpdateServiceDependencies = {
   setLastCheckDate: async (date) => {
     await configService.updateModule('updates', { lastUpdateCheckDate: date });
   },
-  check: checkForUpdate,
+  // 本 fork 只在 GitHub 发布；Gitee 上是签名不同、无法覆盖安装的上游版本。
+  check: (version, platform, includeBeta, _channel, signal, canInstall) =>
+    checkForUpdate(version, platform, includeBeta, 'github', signal, canInstall),
   cleanCache: cleanOldUpdateCache,
   getSupportedAbis,
   checkCache: checkUpdateCache,

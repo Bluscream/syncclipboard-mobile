@@ -5,10 +5,10 @@
 
 import i18n from '@/i18n';
 
-const GITHUB_RELEASES_API = 'https://api.github.com/repos/Jeric-X/syncclipboard-mobile/releases';
+const GITHUB_RELEASES_API = 'https://api.github.com/repos/Bluscream/syncclipboard-mobile/releases';
 const GITEE_RELEASES_API =
   'https://gitee.com/api/v5/repos/JericX/syncclipboard-mobile/releases?page=1&per_page=20&direction=desc';
-const RELEASES_PAGE_URL = 'https://github.com/Jeric-X/syncclipboard-mobile/releases';
+const RELEASES_PAGE_URL = 'https://github.com/Bluscream/syncclipboard-mobile/releases';
 const GITEE_RELEASES_PAGE_URL = 'https://gitee.com/JericX/syncclipboard-mobile/releases';
 
 export interface ParsedVersion {
@@ -17,6 +17,8 @@ export interface ParsedVersion {
   patch: number;
   build?: number;
   beta?: number;
+  /** 本 fork 的修订号，例如 1.1.9-fork.2 中的 2。 */
+  fork?: number;
 }
 
 export interface ReleaseAssetInfo {
@@ -34,15 +36,18 @@ export function versionToStr(v: ParsedVersion): string {
   let s = `${v.major}.${v.minor}.${v.patch}`;
   if (v.build !== undefined) s += `.${v.build}`;
   if (v.beta !== undefined) s += `-beta${v.beta}`;
+  if (v.fork !== undefined) s += `-fork.${v.fork}`;
   return s;
 }
 
 /**
  * 解析版本字符串，支持格式：
- *   v1.2.3, 1.2.3, v1.2.3.4, v1.2.3-beta1, 1.2.3.4-beta2
+ *   v1.2.3, 1.2.3, v1.2.3.4, v1.2.3-beta1, 1.2.3.4-beta2, 1.2.3-fork.1
  */
 export function parseVersion(versionStr: string): ParsedVersion | null {
-  const match = versionStr.trim().match(/^v?(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:-beta(\d+))?$/i);
+  const match = versionStr
+    .trim()
+    .match(/^v?(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:-beta(\d+))?(?:-fork\.(\d+))?$/i);
   if (!match) return null;
   return {
     major: parseInt(match[1], 10),
@@ -50,6 +55,7 @@ export function parseVersion(versionStr: string): ParsedVersion | null {
     patch: parseInt(match[3], 10),
     build: match[4] !== undefined ? parseInt(match[4], 10) : undefined,
     beta: match[5] !== undefined ? parseInt(match[5], 10) : undefined,
+    fork: match[6] !== undefined ? parseInt(match[6], 10) : undefined,
   };
 }
 
@@ -77,10 +83,14 @@ export function compareVersions(a: ParsedVersion, b: ParsedVersion): number {
   }
 
   // beta：正式版 (beta === undefined) > beta 版
-  if (a.beta === undefined && b.beta === undefined) return 0;
-  if (a.beta === undefined) return 1; // a 是正式版，更大
-  if (b.beta === undefined) return -1; // b 是正式版，更大
-  return a.beta - b.beta;
+  if (a.beta !== b.beta) {
+    if (a.beta === undefined) return 1; // a 是正式版，更大
+    if (b.beta === undefined) return -1; // b 是正式版，更大
+    return a.beta - b.beta;
+  }
+
+  // 相同的上游版本按 fork 修订号比较
+  return (a.fork ?? 0) - (b.fork ?? 0);
 }
 
 export interface UpdateCheckResult {
