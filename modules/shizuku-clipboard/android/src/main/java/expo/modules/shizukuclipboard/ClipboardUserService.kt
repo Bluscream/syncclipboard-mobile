@@ -6,6 +6,7 @@ import android.content.ClipDescription
 import android.os.Binder
 import android.os.IBinder
 import android.os.Parcel
+import androidx.annotation.Keep
 import java.util.IdentityHashMap
 
 /**
@@ -13,8 +14,9 @@ import java.util.IdentityHashMap
  *
  * 在 Shizuku 的进程中，没有隐藏 API 限制，可以自由反射调用 IClipboard 的方法。
  * 通过 ServiceManager 获取 clipboard binder，然后反射调用 getPrimaryClip 等方法。
+ * Shizuku 在独立进程中按组件名反射调用无参构造函数。
  */
-class ClipboardUserService : IClipboardUserService.Stub() {
+class ClipboardUserService @Keep constructor() : IClipboardUserService.Stub() {
 
     companion object {
         private const val TAG = "ShizukuClipboard.UserService"
@@ -84,7 +86,11 @@ class ClipboardUserService : IClipboardUserService.Stub() {
         /**
          * 动态查找并调用剪贴板方法
          */
-        private fun findAndInvokeMethod(clipboard: Any, methodName: String): Any? {
+        private fun findAndInvokeMethod(
+            clipboard: Any,
+            methodName: String,
+            throwOnFailure: Boolean = false
+        ): Any? {
             val clazz = clipboard.javaClass
             val methods = clazz.methods
                 .filter { it.name == methodName }
@@ -108,10 +114,12 @@ class ClipboardUserService : IClipboardUserService.Stub() {
                     if (e is java.lang.reflect.InvocationTargetException) {
                         android.util.Log.e(TAG, "  cause: ${e.cause}", e.cause)
                     }
+                    if (throwOnFailure) throw IllegalStateException("Failed to invoke $methodName", e)
                     null
                 }
             }
             android.util.Log.e(TAG, "No suitable method found: $methodName")
+            if (throwOnFailure) throw IllegalStateException("No suitable method found: $methodName")
             return null
         }
 
@@ -191,12 +199,16 @@ class ClipboardUserService : IClipboardUserService.Stub() {
 
     override fun hasPrimaryClipText(): Boolean {
         return try {
-            val clipboard = getClipboardService() ?: return false
-            val desc = findAndInvokeMethod(clipboard, "getPrimaryClipDescription") as? ClipDescription
+            val clipboard = getClipboardService()
+                ?: throw IllegalStateException("Clipboard service is unavailable")
+            // null 描述表示剪贴板为空；读取失败必须传给调用方，不能伪装成没有文字。
+            val desc = findAndInvokeMethod(
+                clipboard, "getPrimaryClipDescription", throwOnFailure = true
+            ) as? ClipDescription
             desc?.hasMimeType("text/*") ?: false
         } catch (e: Exception) {
             android.util.Log.e(TAG, "hasPrimaryClipText failed", e)
-            false
+            throw IllegalStateException("Cannot check clipboard text", e)
         }
     }
 

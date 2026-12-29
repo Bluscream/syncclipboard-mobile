@@ -6,11 +6,13 @@ export const CONFIG_MODULE_FIELDS = {
   sync: [
     'syncInterval',
     'conflictResolution',
+    'syncWaitMs',
     'syncLargeFiles',
     'largeFileThreshold',
     'syncInBackground',
     'syncOnStartup',
     'autoSync',
+    'autoCopyTextOnly',
     'autoDownloadMaxSize',
     'remotePollingInterval',
     'localPollingInterval',
@@ -29,10 +31,10 @@ export const CONFIG_MODULE_FIELDS = {
   clipboard: ['enableClipboardOverlay', 'enableShizukuClipboard', 'enableSmsForwarding'],
   history: [
     'maxHistoryItems',
+    'protectTaggedRecords',
+    'protectTitledRecords',
     'enableHistorySync',
-    'needsHistoryReorganize',
     'historyImageAutoDownload',
-    'showImageCopyButton',
   ],
   updates: ['autoCheckUpdate', 'lastUpdateCheckDate', 'updateToBeta', 'updateChannel'],
   debug: [
