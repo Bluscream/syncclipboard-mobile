@@ -1,0 +1,15 @@
+// Native code embeds __FILE__. Replace the build machine's directories so releases don't contain them.
+allprojects { project ->
+    ['com.android.application', 'com.android.library'].each { id ->
+        project.plugins.withId(id) {
+            def flags = [
+                "-ffile-prefix-map=${project.rootDir.parentFile}=/src",
+                "-ffile-prefix-map=${gradle.gradleUserHomeDir}=/gradle",
+            ]
+            project.android.defaultConfig.externalNativeBuild.cmake {
+                cFlags(*flags)
+                cppFlags(*flags)
+            }
+        }
+    }
+}
